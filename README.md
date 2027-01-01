@@ -10,7 +10,7 @@ This is an unofficial project, not affiliated with 8BitDo.
 
 | Controller | Status |
 | :--- | :--- |
-| Ultimate Bluetooth (80NA) | Tested with the script this tool grew from, which sends the same commands. This release has not been run on hardware yet |
+| Ultimate Bluetooth (80NA) | Tested, firmware 1.11 |
 | Ultimate 2.4G | Untested: commands taken from PairTools, needs someone with the hardware |
 
 Have another one? See [CONTRIBUTING.md](CONTRIBUTING.md).
