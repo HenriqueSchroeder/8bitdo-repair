@@ -1,0 +1,23 @@
+name: New controller or test result
+description: Ask for a controller, or report how an untested one behaved
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Controller
+      description: Name and model code, printed on the back
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Output of `8bitdo-repair report`
+      description: Receiver plugged in and controller on the cable. Do not paste the output of `read`, it has the addresses of your devices.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened
+      description: If you ran `pair`, did the controller connect afterwards? Which firmware does it have?
