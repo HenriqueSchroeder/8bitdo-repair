@@ -86,9 +86,12 @@ def report() -> None:
             for descriptor in sorted(interface.glob("*/report_descriptor")):
                 print(f"  report descriptor: {descriptor.read_bytes().hex()}")
         if device.pid in receivers and device.hidraw:
-            with usb.Hid(device) as channel:
-                reply = channel.exchange(IDLE, lambda r: r[0] == 2)
-            print(f"  idle reply: {reply.hex() if reply else 'none'}")
+            try:
+                with usb.Hid(device) as channel:
+                    reply = channel.exchange(IDLE, lambda r: r[0] == 2)
+                print(f"  idle reply: {reply.hex() if reply else 'none'}")
+            except RepairError as error:
+                print(f"  idle reply: {error}")
 
 
 def udev_rule() -> str:

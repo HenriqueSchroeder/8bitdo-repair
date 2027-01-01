@@ -87,3 +87,17 @@ def test_udev_rule_covers_every_model_and_only_the_vendor(capsys):
     for rule in rules:
         assert '"2dc8"' in rule
         assert all(f"{model.controller_pid:04x}" in rule for model in cli.MODELS)
+
+
+def test_report_goes_on_when_a_device_cannot_be_opened(monkeypatch, tmp_path, capsys):
+    def refuse(device):
+        raise cli.RepairError("no permission")
+
+    monkeypatch.setattr(usb.Device, "hidraw", "/dev/hidraw7")
+    found = [usb.Device(tmp_path, 0x3109, "Receiver"), usb.Device(tmp_path, 0x9999, "Pad")]
+    monkeypatch.setattr(usb, "devices", lambda: found)
+    monkeypatch.setattr(usb, "Hid", refuse)
+    assert cli.main(["report"]) == 0
+    output = capsys.readouterr().out
+    assert "no permission" in output
+    assert "2dc8:9999" in output

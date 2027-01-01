@@ -1,5 +1,6 @@
 """Finds 8BitDo devices in sysfs and talks to them. 64-bit Linux only."""
 
+import contextlib
 import ctypes
 import fcntl
 import os
@@ -137,9 +138,9 @@ def knock(device: Device, arrived: Callable[[], bool]) -> bool:
             for step in CONFIG_KNOCK:
                 _bulk(fd, step)
                 time.sleep(0.015)
-            fcntl.ioctl(fd, USBDEVFS_RELEASEINTERFACE, struct.pack("I", 0))
-        except OSError:
-            pass  # expected when the controller leaves the bus in the middle
+        except OSError as error:
+            # Expected when the controller leaves the bus in the middle.
+            print(f"  usb: {error}")
         for _ in range(8):
             time.sleep(0.5)
             if arrived():
@@ -147,6 +148,9 @@ def knock(device: Device, arrived: Callable[[], bool]) -> bool:
                 return True
         return False
     finally:
+        # The kernel refuses to reattach a driver while the interface is claimed.
+        with contextlib.suppress(OSError):
+            fcntl.ioctl(fd, USBDEVFS_RELEASEINTERFACE, struct.pack("I", 0))
         _driver(fd, USBDEVFS_CONNECT)
         os.close(fd)
 

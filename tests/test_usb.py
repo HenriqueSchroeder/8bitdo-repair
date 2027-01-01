@@ -1,5 +1,6 @@
 import os
 import socket
+import struct
 
 import pytest
 
@@ -50,3 +51,23 @@ def test_exchange_drops_stale_reports_and_pads_the_command(tmp_path, wire):
     with usb.Hid(usb.Device(tmp_path, 0x3109, "")) as channel:
         assert channel.exchange(b"\x81\x31", lambda r: True, tries=1) is None
     assert wire.recv(128) == b"\x81\x31" + bytes(62)
+
+
+def test_failed_knock_says_why_and_gives_the_gamepad_back(monkeypatch, tmp_path, capsys):
+    plug(tmp_path, "3-1", "3106")
+    calls = []
+
+    def ioctl(fd, request, argument):
+        if request == usb.USBDEVFS_IOCTL:
+            request = struct.unpack("@iiP", argument)[1]
+        calls.append(request)
+        if request == usb.USBDEVFS_BULK:
+            raise OSError("pipe broke")
+
+    monkeypatch.setattr(usb.fcntl, "ioctl", ioctl)
+    monkeypatch.setattr(usb.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(usb, "_open", lambda node: os.open(os.devnull, os.O_RDWR))
+    assert not usb.knock(usb.find(0x3106, sysfs=tmp_path), lambda: False)
+    # The kernel refuses to reattach a driver while the interface is still claimed.
+    assert calls[-2:] == [usb.USBDEVFS_RELEASEINTERFACE, usb.USBDEVFS_CONNECT]
+    assert "pipe broke" in capsys.readouterr().out
